@@ -1,21 +1,34 @@
-# Transparent
+<p align="center">
+  <img src="resources/icon.png" width="96" alt="">
+</p>
 
-Free AI photo tools that run on your own computer. No cloud, no account, no telemetry.
+<h1 align="center">Transparent</h1>
 
-![The editor with half of a photo's background removed](resources/screenshot.png)
+<p align="center">Free AI photo tools that run on your own computer.<br>No cloud, no account, no telemetry.</p>
+
+![The editor, with the background removed from half of a photo](resources/screenshot-remove.webp)
+
+## What it does
 
 - **Erase objects** by painting over them.
 - **Clean up** noise and JPEG artifacts.
-- **Background**: remove it, replace it with a color, or blur it like a camera lens would. Two brushes correct the cutout.
+- **Change the background**: remove it, replace it with a color, or blur it like a camera lens would. Two brushes correct the cutout.
 - **Enlarge** photos 2× or 4×.
 
 Open one photo, a whole folder, or an animated GIF. The edits you choose apply to every open photo, and the preview updates as you work. Export to PNG, JPEG, WebP, or GIF.
 
-It runs on the graphics card through Vulkan (Direct3D 12 on Windows), whatever the brand, and falls back to the processor. The program needs no other software installed. Each tool downloads its model the first time you use it, and works offline from then on.
+![The same photo with a blurred background](resources/screenshot-blur.webp)
 
 ## Download
 
-Linux (AppImage) and Windows (installer) builds are on the [GitHub mirror](https://github.com/dbajan/transparent). They are unsigned.
+| System | File | Needs |
+| - | - | - |
+| Linux | [AppImage](https://forge.db-serve.com/dbajan/transparent/releases) | 64-bit x86, and Ubuntu 24.04, Debian 13, Fedora 40, or anything newer |
+| Windows | [Installer](https://github.com/dbajan/transparent/releases), on the GitHub mirror | 64-bit x86 |
+
+The builds are unsigned. Nothing else has to be installed. Each tool downloads its model the first time you use it, and works offline from then on.
+
+Transparent runs on graphics cards of any brand, through Vulkan on Linux and Direct3D 12 on Windows. Without a suitable card it uses the processor, which is slower.
 
 ## Models
 
@@ -63,20 +76,20 @@ transparent-cli scan.jpg large.png --denoise 80 --upscale 4
 
 You need CMake 3.28, Ninja, a C++20 compiler, and Qt 6.12 or newer. CMake downloads ONNX Runtime.
 
-Debian 13, whose own Qt is too old:
+On Debian 13, whose own Qt is too old, this script installs everything, with Qt in `/opt/qt`:
 
 ```bash
 sudo packaging/setup-debian.sh
 export PATH=/opt/qt/6.12.1/gcc_64/bin:$PATH
 ```
 
-Arch:
+On Arch:
 
 ```bash
 sudo pacman -S --needed base-devel cmake ninja qt6-declarative qt6-svg qt6-imageformats qt6-wayland
 ```
 
-Then:
+Then, on either:
 
 ```bash
 cmake --preset default
@@ -87,7 +100,7 @@ ctest --test-dir build
 
 Tests that run models are skipped unless `-DTRANSPARENT_TEST_MODELS=<folder>` points at the converted models. `packaging/build-appimage.sh` builds the AppImage.
 
-Windows, from a Visual Studio 2022 developer prompt:
+On Windows, from a Visual Studio 2022 developer prompt:
 
 ```powershell
 uvx --from git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4 aqt install-qt windows desktop 6.12.1 win64_msvc2022_64 -m qtimageformats -O C:\Qt
@@ -97,8 +110,12 @@ cmake --build build
 powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1
 ```
 
-The installer script needs Inno Setup (`winget install -e --id JRSoftware.InnoSetup`).
+The installer script needs Inno Setup (`winget install -e --id JRSoftware.InnoSetup`). The long address installs a version of aqtinstall that already knows Qt 6.12 for Windows.
+
+[PLAN.md](PLAN.md) explains how the project is organized and why.
 
 ## License
 
 The code is [GPLv3](LICENSE). Qt (LGPLv3), ONNX Runtime (MIT), and the models keep their own licenses.
+
+The photo in the screenshots is [Cat November 2010-1a](https://commons.wikimedia.org/wiki/File:Cat_November_2010-1a.jpg) by Alvesgaspar, edited here, under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Both screenshots carry the same license.

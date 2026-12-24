@@ -57,6 +57,10 @@ Erase, clean up, background, enlarge. Any other order gives worse results, for e
 
 This replaced Qt Widgets. The interface is a canvas with floating controls and a tool panel, with little left of a standard widget layout.
 
+### Release builds on Debian 13 with Qt's own binaries
+
+An AppImage only starts on systems at least as new as the one it was built on. The ready-made Qt 6.12 image that was tried uses Ubuntu 26.04, and what it builds does not start on Debian 13 or Ubuntu 24.04. `packaging/setup-debian.sh` therefore adds Qt 6.12 to plain Debian 13, for tests and releases alike. Forgejo builds the AppImage, and the GitHub mirror builds the AppImage and the Windows installer.
+
 ### Models on demand
 
 Nothing is bundled. Each tool offers its download with the size when it is first used, and the file is checked against a known SHA-256.
@@ -81,4 +85,4 @@ GIF needs only Qt's reader and a small encoder. Every frame has its own palette.
 
 1. Test the Windows build and installer.
 2. Click an object to select it for erasing, with SAM 2.1.
-3. Colorize black and white photos, with DDColor.
+3. Colorize black and white photos. DDColor and DeOldify work, but both give some things odd colors, so this waits for a better model.
