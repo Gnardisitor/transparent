@@ -100,17 +100,30 @@ ctest --test-dir build
 
 Tests that run models are skipped unless `-DTRANSPARENT_TEST_MODELS=<folder>` points at the converted models. `packaging/build-appimage.sh` builds the AppImage.
 
-On Windows, from a Visual Studio 2022 developer prompt:
+On Windows, install the tools first, along with Visual Studio 2022 or newer and its "Desktop development with C++" workload, which includes CMake and Ninja:
 
-```powershell
+```bat
+winget install -e --id Git.Git
+winget install -e --id astral-sh.uv
+winget install -e --id JRSoftware.InnoSetup
+```
+
+Then open "x64 Native Tools Command Prompt for VS" in the project folder. The long address is a version of aqtinstall that already knows Qt 6.12 for Windows.
+
+```bat
 uvx --from git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4 aqt install-qt windows desktop 6.12.1 win64_msvc2022_64 -m qtimageformats -O C:\Qt
 set PATH=C:\Qt\6.12.1\msvc2022_64\bin;%PATH%
 cmake --preset default
 cmake --build build
-powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1
+ctest --test-dir build
+build\bin\transparent.exe
 ```
 
-The installer script needs Inno Setup (`winget install -e --id JRSoftware.InnoSetup`). The long address installs a version of aqtinstall that already knows Qt 6.12 for Windows.
+This builds the installer in `build\dist`:
+
+```bat
+powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1
+```
 
 [PLAN.md](PLAN.md) explains how the project is organized and why.
 
