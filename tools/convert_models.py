@@ -44,6 +44,7 @@ class Recipe:
     output_scale: float = 1.0
     int8: bool = True
     half: bool = True  # compute in float16
+    smallest_int8: int = 4096  # weights with fewer values keep their precision
     extra: dict = field(default_factory=dict)
 
 
@@ -75,7 +76,9 @@ RECIPES = {
     "lama-inpaint": Recipe(
         "inpaint", "LaMa", "Apache-2.0",
         f"{HF}/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx",
-        512, output_scale=1 / 255, half=False),  # its Fourier transforms need the range of float32
+        512, output_scale=1 / 255,
+        half=False,  # its Fourier transforms need the range of float32
+        smallest_int8=20_000),  # rounding its first layer tints the result
     "depth-anything-v2-small": Recipe(
         "depth", "Depth Anything V2 Small", "Apache-2.0",
         f"{HF}/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_fp16.onnx",
@@ -181,7 +184,7 @@ def is_mask(values: np.ndarray) -> bool:
     return len(found) == 2 and 0 in found
 
 
-def quantize_weights(model: onnx.ModelProto) -> None:
+def quantize_weights(model: onnx.ModelProto, smallest: int) -> None:
     graph = model.graph
     users: dict[str, list] = {}
     for node in graph.node:
@@ -227,7 +230,7 @@ def quantize_weights(model: onnx.ModelProto) -> None:
             add_quantized(tensor.name, values, np.asarray(peak / 127, np.float32), None)
             continue
         axes = {channel_axis(node, values.ndim) for node in nodes}
-        if values.dtype not in (np.float16, np.float32) or values.size < 4096 or \
+        if values.dtype not in (np.float16, np.float32) or values.size < smallest or \
                 values.ndim < 2 or len(axes) != 1 or None in axes:
             kept.append(tensor)
             continue
@@ -259,7 +262,7 @@ def convert(key: str, recipe: Recipe, cache: Path) -> onnx.ModelProto:
             model = float16.convert_float_to_float16(model, keep_io_types=True)
     model = onnxslim.slim(model)
     if recipe.int8:
-        quantize_weights(model)
+        quantize_weights(model, recipe.smallest_int8)
     for node in model.graph.node:
         node.name = node.doc_string = ""
     del model.graph.value_info[:]

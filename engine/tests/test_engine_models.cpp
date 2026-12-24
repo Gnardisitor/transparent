@@ -123,6 +123,36 @@ void edgesAreTraced(const std::filesystem::path& path, const Runtime& runtime, B
     CHECK_THROWS(Cancelled, model.refineEdges(image, rough, [](float) { return false; }));
 }
 
+// Two dark objects on a plain wall, painted over a little too tightly
+void objectsVanish(const std::filesystem::path& path, const Runtime& runtime, Backend backend) {
+    Model model(path, runtime, backend);
+    const Size size{1000, 800};
+    for (const auto& wall : {std::array{0.9f, 0.68f, 0.56f}, std::array{0.88f, 0.89f, 0.95f}}) {
+        Image image(size, PixelFormat::Rgb8);
+        Image mask(size, PixelFormat::Gray8);
+        for (int y = 0; y < size.height; ++y) {
+            for (int x = 0; x < size.width; ++x) {
+                const double distance = std::min(std::hypot(x - 400, y - 300),
+                                                 std::hypot(x - 640, y - 500));
+                for (int c = 0; c < 3; ++c) {
+                    writeChannel(image.row(y), x * 3 + c, 1,
+                                 distance < 101.0 ? 0.1f : wall[static_cast<std::size_t>(c)]);
+                }
+                mask.row(y)[x] = distance < 100.0 ? 255 : 0;
+            }
+        }
+        const Image result = model.fill(image, mask);
+        for (int y = 0; y < size.height; ++y) {
+            for (int x = 0; x < size.width; ++x) {
+                for (int c = 0; c < 3; ++c) {
+                    CHECK(std::abs(readChannel(result.row(y), x * 3 + c, 1) -
+                                   wall[static_cast<std::size_t>(c)]) < 0.12f);
+                }
+            }
+        }
+    }
+}
+
 // Some enlargers answer strong flat colours with noise far outside the image's range
 void strongColoursStayClean(const std::filesystem::path& path, const Runtime& runtime,
                             Backend backend) {
@@ -272,6 +302,7 @@ int main(int argc, char** argv) {
         strongColoursStayClean(models / (std::string(name) + ".onnx"), *runtime, backend);
     }
     holeIsFilled(models / "lama-inpaint.onnx", *runtime, backend);
+    objectsVanish(models / "lama-inpaint.onnx", *runtime, backend);
     {
         Model depth(models / "depth-anything-v2-small.onnx", *runtime, backend);
         const Image map = timed("Depth", [&] {

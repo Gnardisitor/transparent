@@ -76,8 +76,8 @@ ModelStore::ModelStore(const QDir& folder, const QUrl& source, QObject* parent)
         24'723'586,
         "1336f0d1e4818f998b26a42d32e9acf69a589b9a25b45c2d09251fa1b3e3dc77");
     add("lama-inpaint", "inpaint", "LaMa", tr("Fills in what was behind erased objects"),
-        "Apache-2.0", 56'897'951,
-        "72bc1e98c67e42cd06917ba2765399ce00b47faf0eaa0ffcdc978f6d17b26060");
+        "Apache-2.0", 57'789'173,
+        "f26780a67e9031ae58f855a05ec5e72bf222065ba4cfc09a45d7c9ec9eb81cb3");
     add("depth-anything-v2-small", "depth", "Depth Anything V2",
         tr("Makes background blur follow distance"), "Apache-2.0", 25'655'913,
         "cdf570c8560fca0dcf2260f275bea99e853e902be8c60023f7704c9ec80d2cbf");

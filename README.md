@@ -25,7 +25,7 @@ Linux (AppImage) and Windows (installer) builds are on the [GitHub mirror](https
 | Background, smaller | [BiRefNet lite](https://github.com/ZhengPeng7/BiRefNet) | 73 MB | MIT |
 | Background edges | [ViTMatte](https://github.com/hustvl/ViTMatte) | 28 MB | Apache-2.0 |
 | Blur by distance | [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) | 26 MB | Apache-2.0 |
-| Erase | [LaMa](https://github.com/advimman/lama) | 57 MB | Apache-2.0 |
+| Erase | [LaMa](https://github.com/advimman/lama) | 58 MB | Apache-2.0 |
 | Clean up | [SCUNet](https://github.com/cszn/SCUNet) | 25 MB | Apache-2.0 |
 | Enlarge, best | [2xNomosUni ESRGAN](https://github.com/Phhofm/models) by Philip Hofmann | 17 MB | CC-BY-4.0 |
 | Enlarge, fast | [2xNomosUni Compact](https://github.com/Phhofm/models) by Philip Hofmann | 1 MB | CC-BY-4.0 |

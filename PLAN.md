@@ -35,7 +35,7 @@ The runtime adds about 20 MB compressed to the download. The build no longer nee
 
 ### One contract for all models
 
-`tools/convert_models.py` moves normalization, activations, and scaling into the graph and writes metadata that says what the model does. The engine therefore has no code for any single model. Weights are int8 per channel and expand at load time, which keeps the eight models at 342 MB with no visible loss. LaMa computes in float32, because float16 breaks its Fourier transforms.
+`tools/convert_models.py` moves normalization, activations, and scaling into the graph and writes metadata that says what the model does. The engine therefore has no code for any single model. Weights are int8 per channel and expand at load time, which keeps the eight models at 342 MB with no visible loss. LaMa computes in float32, because float16 breaks its Fourier transforms. Its first layer also keeps float32 weights, because rounding them tints everything it fills in teal.
 
 ### Cutouts in two steps
 
@@ -75,6 +75,7 @@ GIF needs only Qt's reader and a small encoder. Every frame has its own palette.
 - FBCNN: slightly better than SCUNet on JPEG artifacts, but 72 MB more to download.
 - FeyNoBg: four times slower than BEN2, with a fringe of background color.
 - MI-GAN: LaMa fills better.
+- Moebius: sharper than LaMa, but sometimes paints a new object into the gap, takes 4.5 s instead of 0.1 s, and is a far larger download.
 
 ## Next
 

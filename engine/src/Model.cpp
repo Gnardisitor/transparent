@@ -21,6 +21,7 @@ namespace {
 constexpr int kSupportedFormat = 1;
 constexpr int kTileOverlap = 32;
 constexpr int kMatteOverlap = 64;
+constexpr int kFillMargin = 4; // model pixels around a painted area, its shadow or rim would grow back
 constexpr int kLargestMatte = 2048; // on larger images a tile shows too little to tell hair from leaves
 constexpr std::chrono::milliseconds kPartialInterval(250);
 constexpr long long kLargestPartial = 64'000'000; // pixels, more would need too much memory
@@ -528,7 +529,7 @@ std::vector<Box> markedAreas(ImageView mask) {
 // A square with context around the box, shifted to stay inside the image where possible
 Box cropAround(const Box& box, Size image, int modelSize) {
     const int longest = std::max(box.right - box.left, box.bottom - box.top);
-    const int side = std::max(longest * 2, std::min(modelSize, longest + modelSize / 2));
+    const int side = std::max(longest * 3, std::min(modelSize, longest + modelSize / 2));
     const int width = std::min(side, image.width);
     const int height = std::min(side, image.height);
     const int left = std::clamp((box.left + box.right - width) / 2, 0, image.width - width);
@@ -546,6 +547,7 @@ Image Model::fill(ImageView image, ImageView mask, const ProgressFn& progress) {
     const int channels = channelCount(image.format);
     const int bytes = bytesPerChannel(image.format);
     Image output = Image::copyOf(image);
+    Image pending = Image::copyOf(mask);
     const std::vector<Box> boxes = markedAreas(mask);
     std::vector<std::vector<float>> inputs{std::vector<float>(area * 3), std::vector<float>(area)};
     std::vector<float> values;
@@ -557,13 +559,13 @@ Image Model::fill(ImageView image, ImageView mask, const ProgressFn& progress) {
         const ImageView region{output.row(crop.top) +
                                    static_cast<std::ptrdiff_t>(crop.left) * channels * bytes,
                                cropSize, output.stride(), image.format};
-        const ImageView marked{rowOf(mask, crop.top) + crop.left, cropSize, mask.stride,
+        const ImageView marked{pending.row(crop.top) + crop.left, cropSize, pending.stride(),
                                PixelFormat::Gray8};
         inputs[0] = impl_->stretched(region);
-        const Image smallMask = resize(marked, {side, side});
+        const Image holes = spread(resize(marked, {side, side}), kFillMargin,
+                                   [](int value) { return value > 8; });
         for (std::size_t j = 0; j < area; ++j) {
-            const bool hole = smallMask.row(static_cast<int>(j / side))[j % side] > 8;
-            inputs[1][j] = hole ? 1.0f : 0.0f;
+            inputs[1][j] = holes.row(static_cast<int>(j / side))[j % side] ? 1.0f : 0.0f;
         }
         impl_->run(inputs, values);
 
@@ -577,20 +579,29 @@ Image Model::fill(ImageView image, ImageView mask, const ProgressFn& progress) {
             }
         }
         const Image filled = resize(small, cropSize);
-        for (int y = 0; y < cropSize.height; ++y) {
-            std::uint8_t* target = output.row(crop.top + y);
-            for (int x = 0; x < cropSize.width; ++x) {
-                const float amount = readChannel(rowOf(marked, y), x, 1);
-                if (amount == 0.0f) {
-                    continue;
-                }
+        const Image amounts = resize(holes, cropSize);
+        const int margin = (kFillMargin + 1) * std::max(cropSize.width, cropSize.height) / side + 1;
+        const Box own{std::max(boxes[i].left - margin, crop.left),
+                      std::max(boxes[i].top - margin, crop.top),
+                      std::min(boxes[i].right + margin, crop.right),
+                      std::min(boxes[i].bottom + margin, crop.bottom)};
+        for (int y = own.top; y < own.bottom; ++y) {
+            std::uint8_t* target = output.row(y);
+            for (int x = own.left; x < own.right; ++x) {
+                const float amount = readChannel(amounts.row(y - crop.top), x - crop.left, 1);
                 for (int c = 0; c < std::min(channels, 3); ++c) {
-                    const int index = (crop.left + x) * channels + c;
+                    const int index = x * channels + c;
+                    const float value =
+                        readChannel(filled.row(y - crop.top), (x - crop.left) * 3 + c, bytes);
                     writeChannel(target, index, bytes,
-                                 std::lerp(readChannel(target, index, bytes),
-                                           readChannel(filled.row(y), x * 3 + c, bytes), amount));
+                                 std::lerp(readChannel(target, index, bytes), value, amount));
                 }
             }
+        }
+        // From here on this area is part of the surroundings of the others
+        for (int y = boxes[i].top; y < boxes[i].bottom; ++y) {
+            std::memset(pending.row(y) + boxes[i].left, 0,
+                        static_cast<std::size_t>(boxes[i].right - boxes[i].left));
         }
     }
     report(progress, 1.0f);
