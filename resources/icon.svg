@@ -1,13 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
   <defs>
-    <clipPath id="squareClip">
-      <rect x="8" y="8" width="240" height="240" rx="52"/>
-    </clipPath>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="8" y1="8" x2="248" y2="248">
+      <stop offset="0" stop-color="#6cb0ff"/>
+      <stop offset="0.5" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1e55d9"/>
+    </linearGradient>
+    <linearGradient id="white" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="248">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dfe8f8"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="8" y="8" width="240" height="240" rx="56"/></clipPath>
+    <clipPath id="onBlue"><path d="M8 8h120v120H8zM128 128h120v120H128z"/></clipPath>
+    <clipPath id="onWhite"><path d="M128 8h120v120H128zM8 128h120v120H8z"/></clipPath>
+    <path id="sparkle" d="M128 50C134 104 152 122 206 128C152 134 134 152 128 206C122 152 104 134 50 128C104 122 122 104 128 50Z"/>
   </defs>
-  <g clip-path="url(#squareClip)">
-    <rect x="8" y="8" width="240" height="240" fill="#ffffff"/>
-    <rect x="8" y="8" width="120" height="120" fill="#3b82f6"/>
-    <rect x="128" y="128" width="120" height="120" fill="#3b82f6"/>
+  <g clip-path="url(#tile)">
+    <rect x="8" y="8" width="240" height="240" fill="url(#white)"/>
+    <path d="M8 8h120v120H8zM128 128h120v120H128z" fill="url(#blue)"/>
+    <use href="#sparkle" fill="url(#white)" clip-path="url(#onBlue)"/>
+    <use href="#sparkle" fill="url(#blue)" clip-path="url(#onWhite)"/>
   </g>
-  <rect x="8" y="8" width="240" height="240" rx="52" fill="none" stroke="#d7dce3" stroke-width="4"/>
+  <rect x="9.5" y="9.5" width="237" height="237" rx="54.5" fill="none" stroke="#1e3a8a" stroke-opacity="0.18" stroke-width="3"/>
 </svg>

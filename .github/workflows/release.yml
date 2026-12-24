@@ -34,6 +34,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: ${{ steps.tag.outputs.tag }}
           fetch-depth: 0
 
       - name: Check tag and project version
@@ -77,34 +78,17 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
-          submodules: recursive
+          ref: ${{ env.TAG }}
 
       - name: Install build dependencies
-        run: |
-          apt-get update
-          apt-get install -y \
-            build-essential cmake ninja-build qt6-base-dev qt6-base-dev-tools libvulkan-dev glslang-tools glslc \
-            breeze plasma-integration qt6-wayland pkg-config curl zip unzip tar ccache file zsync
+        run: packaging/setup-debian.sh
 
       - name: Cache ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ccache
           key: ccache-linux-${{ github.sha }}
           restore-keys: ccache-linux-
-
-      - name: Cache vcpkg downloads
-        uses: actions/cache@v4
-        with:
-          path: vcpkg/downloads
-          key: vcpkg-downloads-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
-          restore-keys: vcpkg-downloads-${{ runner.os }}-
-
-      - name: Cache vcpkg binary cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/vcpkg/archives
-          key: vcpkg-archives-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
 
       - name: Configure
         run: |
@@ -131,7 +115,7 @@ jobs:
           mv "dist/Transparent-${TAG}-x86_64.AppImage.zsync" dist/Transparent-x86_64.AppImage.zsync
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-assets
           path: dist/*
@@ -148,57 +132,36 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
-          submodules: recursive
-
-      - name: Enable long paths
-        run: git config --global core.longpaths true
+          ref: ${{ env.TAG }}
 
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Cache Qt
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: qt-cache
         with:
           path: C:\Qt
-          key: qt-6.8.3-windows-msvc2022_64
+          key: qt-6.12.1-windows-msvc2022_64-imageformats
 
       - name: Install Qt
         if: steps.qt-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          pip install aqtinstall
-          aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O C:\Qt
+          # The first commit that finds Qt 6.12 for Windows, 3.3.0 does not
+          pip install git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4
+          aqt install-qt windows desktop 6.12.1 win64_msvc2022_64 -m qtimageformats -O C:\Qt
       - name: Put Qt on PATH
         shell: pwsh
-        run: Add-Content $env:GITHUB_PATH "C:\Qt\6.8.3\msvc2022_64\bin"
+        run: Add-Content $env:GITHUB_PATH "C:\Qt\6.12.1\msvc2022_64\bin"
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
 
-      - name: Install Vulkan SDK
-        uses: humbletim/install-vulkan-sdk@v1.2
-        with:
-          version: 1.4.357.0
-          cache: true
-
-      - name: Cache vcpkg downloads
-        uses: actions/cache@v4
-        with:
-          path: vcpkg\downloads
-          key: vcpkg-downloads-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
-          restore-keys: vcpkg-downloads-${{ runner.os }}-
-
-      - name: Cache vcpkg binary cache
-        uses: actions/cache@v4
-        with:
-          path: ~\AppData\Local\vcpkg\archives
-          key: vcpkg-archives-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
-
       - name: Build and run tests
         shell: pwsh
         run: |
-          cmake --preset windows
+          cmake --preset default
           cmake --build build
           ctest --test-dir build --output-on-failure
 
@@ -213,81 +176,20 @@ jobs:
           Move-Item "build\dist\Transparent-*-x64-setup.exe" "dist\Transparent-${{ env.TAG }}-windows-x64-setup.exe"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-assets
           path: dist/*
 
-  macos:
-    name: macOS DMG
-    needs: guard
-    if: needs.guard.outputs.build == 'true'
-    runs-on: macos-15
-    env:
-      TAG: ${{ needs.guard.outputs.tag }}
-      VCPKG_OSX_DEPLOYMENT_TARGET: "15.0"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-          submodules: recursive
-
-      - name: Install MoltenVK and shaderc
-        run: brew install molten-vk shaderc
-
-      - name: Cache Qt
-        uses: actions/cache@v4
-        id: qt-cache
-        with:
-          path: ~/qt
-          key: qt-6.8.3-macos-clang_64
-
-      - name: Install Qt
-        if: steps.qt-cache.outputs.cache-hit != 'true'
-        run: |
-          pip install aqtinstall
-          aqt install-qt mac desktop 6.8.3 clang_64 -O "$HOME/qt"
-      - name: Put Qt on PATH
-        run: echo "$HOME/qt/6.8.3/macos/bin" >> "$GITHUB_PATH"
-
-      - name: Cache vcpkg downloads
-        uses: actions/cache@v4
-        with:
-          path: vcpkg/downloads
-          key: vcpkg-downloads-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
-          restore-keys: vcpkg-downloads-${{ runner.os }}-
-
-      - name: Cache vcpkg binary cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/vcpkg/archives
-          key: vcpkg-archives-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
-          restore-keys: vcpkg-archives-${{ runner.os }}-
-
-      - name: Build bundle, tests and DMG
-        run: ./packaging/build-macos.sh
-        env:
-          APPIMAGE_VERSION: ${{ env.TAG }}
-
-      - name: Run tests
-        run: ctest --test-dir build --output-on-failure
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-assets
-          path: build/dist/*
-
   release:
     name: Publish Release
-    needs: [guard, linux, windows, macos]
+    needs: [guard, linux, windows]
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.guard.outputs.tag }}
     steps:
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist
 
@@ -300,7 +202,7 @@ jobs:
           ls -la
 
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
           name: Transparent ${{ env.TAG }}

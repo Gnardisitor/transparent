@@ -1,204 +1,134 @@
-# transparent
+<p align="center">
+  <img src="resources/icon.png" width="96" alt="">
+</p>
 
-Local, GPU-accelerated image editing. Background removal, denoising, upscaling, and bokeh blur, all in one app. Linux first, with a working native Windows build. No cloud calls, no subscriptions, no telemetry.
+<h1 align="center">Transparent</h1>
 
-## Capabilities
+<p align="center">Free AI photo tools that run on your own computer.<br>No cloud, no account, no telemetry.</p>
 
-Everything below works end to end and is covered by CI.
+![The editor, with the background removed from half of a photo](resources/screenshot-remove.webp)
 
-- Vulkan GPU acceleration with CPU fallback (on macOS via MoltenVK's
-  Vulkan-over-Metal translation)
-- Background removal via BiRefNet-lite
-- Denoising via SCUNet
-- 4x upscaling via Real-ESRGAN
-- Bokeh blur with an adjustable strength slider
-- A zoomable preview with a before/after comparison
-- Model management in the settings tab, including user-imported models from disk
-- Simple mode for one operation at a time
-- Advanced mode for running several in any order
-- Single images, batch folders, and animated GIF in and out
+## What it does
 
-Inference runs via [vision.cpp](https://github.com/Acly/vision.cpp), vendored
-as a pinned submodule from [this fork](https://forge.db-serve.com/dbajan/vision.cpp)
-which adds the SCUNet architecture. GIF encoding uses [giflib](http://giflib.sourceforge.net/)
-plus a small built-in color quantizer.
+- **Erase objects** by painting over them.
+- **Clean up** noise and JPEG artifacts.
+- **Change the background**: remove it, replace it with a color, or blur it like a camera lens would. Two brushes correct the cutout.
+- **Enlarge** photos 2× or 4×.
 
-## Releases
+Open one photo, a whole folder, or an animated GIF. The edits you choose apply to every open photo, and the preview updates as you work. Export to PNG, JPEG, WebP, or GIF.
 
-Binaries for Windows (installer), Linux (AppImage), and macOS (Apple Silicon DMG) are published on the [GitHub mirror](https://github.com/dbajan/transparent). All artifacts are unsigned.
+![The same photo with a blurred background](resources/screenshot-blur.webp)
+
+## Download
+
+| System | File | Needs |
+| - | - | - |
+| Linux | [AppImage](https://forge.db-serve.com/dbajan/transparent/releases) | 64-bit x86, and Ubuntu 24.04, Debian 13, Fedora 40, or anything newer |
+| Windows | [Installer](https://github.com/dbajan/transparent/releases), on the GitHub mirror | 64-bit x86 |
+
+The builds are unsigned. Nothing else has to be installed. Each tool downloads its model the first time you use it, and works offline from then on.
+
+Transparent runs on graphics cards of any brand, through Vulkan on Linux and Direct3D 12 on Windows. Without a suitable card it uses the processor, which is slower.
+
+## Models
+
+| Tool | Model | Size | License |
+| - | - | - | - |
+| Background | [BEN2](https://huggingface.co/PramaLLC/BEN2) | 115 MB | MIT |
+| Background, smaller | [BiRefNet lite](https://github.com/ZhengPeng7/BiRefNet) | 73 MB | MIT |
+| Background edges | [ViTMatte](https://github.com/hustvl/ViTMatte) | 28 MB | Apache-2.0 |
+| Blur by distance | [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2) | 26 MB | Apache-2.0 |
+| Erase | [LaMa](https://github.com/advimman/lama) | 58 MB | Apache-2.0 |
+| Clean up | [SCUNet](https://github.com/cszn/SCUNet) | 25 MB | Apache-2.0 |
+| Enlarge, best | [2xNomosUni ESRGAN](https://github.com/Phhofm/models) by Philip Hofmann | 17 MB | CC-BY-4.0 |
+| Enlarge, fast | [2xNomosUni Compact](https://github.com/Phhofm/models) by Philip Hofmann | 1 MB | CC-BY-4.0 |
+
+The files are converted from the originals: weights are stored as 8-bit integers, and pre-processing is part of the model. `tools/convert_models.py` rebuilds all of them:
+
+```bash
+uv run tools/convert_models.py -o models
+```
+
+Any ONNX file that follows the same contract, described at the top of that script, can be added in the settings.
+
+## Command line
+
+```bash
+transparent-cli photo.jpg cutout.png --remove-background
+transparent-cli scan.jpg large.png --denoise 80 --upscale 4
+```
+
+`transparent-cli --help` lists every option.
+
+## Shortcuts
+
+| Key | Action |
+| - | - |
+| Ctrl+O, Ctrl+V | Open, paste |
+| Ctrl+S, Ctrl+C | Export, copy the result |
+| Ctrl+Z, Esc | Undo a brush stroke, put the brush away |
+| `[` and `]` | Brush size |
+| Left, Right | Previous and next photo |
+| W | Compare before and after |
+| F, 1, +, - | Fit, actual size, zoom |
 
 ## Building
 
-Prerequisites:
+You need CMake 3.28, Ninja, a C++20 compiler, and Qt 6.12 or newer. CMake downloads ONNX Runtime.
 
-- Git
-- CMake 3.28+
-- Ninja
-- C++20 compiler
-- Qt6 base
-
-vcpkg is vendored as a git submodule and supplies the other necessary libraries.
-
-### Linux
-
-1. Install the system dependencies:
-
-Debian/Ubuntu (Debian 13 and Ubuntu 24.04 or newer):
+On Debian 13, whose own Qt is too old, this script installs everything, with Qt in `/opt/qt`:
 
 ```bash
-sudo apt install build-essential cmake ninja-build git qt6-base-dev shaderc
+sudo packaging/setup-debian.sh
+export PATH=/opt/qt/6.12.1/gcc_64/bin:$PATH
 ```
 
-Fedora:
+On Arch:
 
 ```bash
-sudo dnf install gcc-c++ cmake ninja-build git qt6-qtbase-devel glslc
+sudo pacman -S --needed base-devel cmake ninja qt6-declarative qt6-svg qt6-imageformats qt6-wayland
 ```
 
-Arch:
-
-```bash
-sudo pacman -S --needed base-devel cmake ninja git qt6-base shaderc
-```
-
-2. Clone the repository:
-
-```bash
-git clone https://forge.db-serve.com/dbajan/transparent.git
-cd transparent
-git submodule update --init --recursive
-```
-
-3. Configure and build:
+Then, on either:
 
 ```bash
 cmake --preset default
 cmake --build build
-```
-
-4. Run the tests:
-
-```bash
 ctest --test-dir build
+./build/bin/transparent
 ```
 
-5. Run the app:
+Tests that run models are skipped unless `-DTRANSPARENT_TEST_MODELS=<folder>` points at the converted models. `packaging/build-appimage.sh` builds the AppImage.
 
-```bash
-./build/transparent
-```
+On Windows, install the tools first, along with Visual Studio 2022 or newer and its "Desktop development with C++" workload, which includes CMake and Ninja:
 
-6. Package into an AppImage:
-
-```bash
-./packaging/build-appimage.sh
-```
-
-### Windows
-
-The native MSVC route works and is exercised with every change.
-
-1. Install system dependencies
-
-```powershell
-winget install --id Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.Windows11SDK.26100"
+```bat
 winget install -e --id Git.Git
-winget install -e --id Kitware.CMake
-winget install -e --id Ninja-build.Ninja
-winget install -e --id KhronosGroup.VulkanSDK
-uvx --from aqtinstall aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -O C:\Qt
-```
-
-2. Enable long paths on Git. The vcpkg and vision.cpp source trees exceed the default `MAX_PATH` limit.
-
-```powershell
-git config --global core.longpaths true
-sudo reg add "HKLM\SYSTEM\CurrentControlSet\Control\FileSystem" /v LongPathsEnabled /t REG_DWORD /d 1
-```
-
-3. Clone the repository:
-
-```powershell
-git clone https://forge.db-serve.com/dbajan/transparent.git C:\Documents\Dev\transparent
-cd C:\Documents\Dev\transparent
-git submodule update --init
-```
-
-4. Build the app using `cl.exe`.
-
-```powershell
-set PATH=C:\Qt\6.8.3\msvc2022_64\bin;%PATH%
-cmake --preset windows
-cmake --build build
-```
-
-5. Run the tests:
-
-```powershell
-ctest --test-dir build
-```
-
-6. Run the app:
-
-```powershell
-.\build\transparent.exe
-```
-
-7. Build the installer:
-
-```powershell
+winget install -e --id astral-sh.uv
 winget install -e --id JRSoftware.InnoSetup
+```
+
+Then open "x64 Native Tools Command Prompt for VS" in the project folder. The long address is a version of aqtinstall that already knows Qt 6.12 for Windows.
+
+```bat
+uvx --from git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4 aqt install-qt windows desktop 6.12.1 win64_msvc2022_64 -m qtimageformats -O C:\Qt
+set PATH=C:\Qt\6.12.1\msvc2022_64\bin;%PATH%
+cmake --preset default
+cmake --build build
+ctest --test-dir build
+build\bin\transparent.exe
+```
+
+This builds the installer in `build\dist`:
+
+```bat
 powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1
 ```
 
-### macOS (Apple Silicon only)
-
-1. Install system dependencies:
-
-```bash
-brew install cmake ninja molten-vk
-pip install aqtinstall
-aqt install-qt mac desktop 6.8.3 clang_64 -O "$HOME/qt"
-export PATH="$HOME/qt/6.8.3/macos/bin:$PATH"
-```
-
-2. Clone the repository and init submodules (see Linux section).
-
-3. Configure and build (deploys into a runnable app bundle):
-
-```bash
-cmake --preset macos
-cmake --build build
-./build/transparent.app/Contents/MacOS/transparent
-```
-
-4. Package into a DMG (ad-hoc signed; see Releases above for the first-launch
-workaround):
-
-```bash
-./packaging/build-macos.sh
-```
-
-## Models
-
-Three defaults are downloaded and checksum-verified at configure time, and copied into the app's data directory on first launch, so a fresh install works offline:
-
-| Category | Model | License | Source |
-| - | - | - | - |
-| Background removal | [BiRefNet-lite](https://github.com/zhengpeng7/birefnet) | MIT | [Acly/BiRefNet-GGUF](https://huggingface.co/Acly/BiRefNet-GGUF) |
-| Denoise | [SCUNet](https://github.com/cszn/SCUNet) color real GAN | Apache-2.0 | [transparent-models](https://forge.db-serve.com/dbajan/transparent-models) |
-| Upscale | Real-ESRGAN `foolhardy_Remacri` | BSD-3-Clause | [Acly/Real-ESRGAN-GGUF](https://huggingface.co/Acly/Real-ESRGAN-GGUF) |
-
-More models are available to install in the settings tab, including FeyNoBg and BiRefNet-dynamic for background removal. Custom converted models can be added using the `Add model from disk` button or by placing them in the models folder. Only `birefnet`, `scunet`, and `esrgan` are currently supported.
-
-To convert your own checkpoints for a supported architecture, use [scripts/convert.py](https://forge.db-serve.com/dbajan/vision.cpp/blob/main/scripts/convert.py) in the vision.cpp fork. It supports the same architectures and produces F16 GGUF files, for example:
-
-```bash
-uv run python scripts/convert.py esrgan 4x-UltraSharp.pth -q f16 -o models/
-```
-
-The `birefnet` converter also accepts the HF/timm-style checkpoints published by [NoBg](https://github.com/feyninc/nobg), such as FeyNoBg.
+[PLAN.md](PLAN.md) explains how the project is organized and why.
 
 ## License
 
-This project's own code is [GPLv3](LICENSE). Bundled third-party components (Qt, vision.cpp/ggml, BiRefNet-lite, SCUNet, Real-ESRGAN, giflib) keep their own licenses.
+The code is [GPLv3](LICENSE). Qt (LGPLv3), ONNX Runtime (MIT), and the models keep their own licenses.
+
+The photo in the screenshots is [Cat November 2010-1a](https://commons.wikimedia.org/wiki/File:Cat_November_2010-1a.jpg) by Alvesgaspar, edited here, under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0). Both screenshots carry the same license.

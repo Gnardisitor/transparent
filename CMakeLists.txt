@@ -1,50 +1,43 @@
 cmake_minimum_required(VERSION 3.28)
-# VERSION is read by packaging/build-installer.ps1.
-project(transparent VERSION 0.2.2 LANGUAGES CXX)
+project(transparent VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-if(NOT CMAKE_BUILD_TYPE)
-  set(CMAKE_BUILD_TYPE RelWithDebInfo)
+option(TRANSPARENT_BUILD_TESTS "Build tests" ON)
+
+if(MSVC)
+  set(TRANSPARENT_WARNINGS /W4 /utf-8)
+else()
+  set(TRANSPARENT_WARNINGS -Wall -Wextra)
 endif()
 
-# vision.cpp is consumed as a static library (BUILD_SHARED_LIBS=OFF below).
-# It is vendored as a pinned git submodule (external/vision.cpp) instead of
-# FetchContent, so builds are reproducible and release CI needs no network
-# access to the project's Forgejo. It is the project's own fork (see PLAN.md,
-# "Denoising"), which adds the SCUNet denoising architecture and folds in the
-# VISP_STATIC_DEFINE fix (formerly applied by cmake/patch-visioncpp-static.cmake,
-# now deleted): the headers mark the public API with VISP_API, which is
-# __declspec(dllimport) on MSVC unless VISP_STATIC_DEFINE is defined. Without
-# it the link fails with LNK2019 on "__imp_..." symbols.
-#
-# Consumers of visioncpp (transparent_core, tests) need VISP_STATIC_DEFINE so
-# VISP_API expands to nothing instead of dllimport. This propagates into the
-# visioncpp subdirectory too, where it is also correct: the static library
-# then exports nothing via dllexport.
-add_compile_definitions(VISP_STATIC_DEFINE)
-
-option(TRANSPARENT_BUILD_TESTS "Build unit tests" ON)
-
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(VISP_VULKAN ON CACHE BOOL "" FORCE)
-set(VISP_TESTS OFF CACHE BOOL "" FORCE)
-add_subdirectory(external/vision.cpp)
-
-find_package(Qt6 REQUIRED COMPONENTS Widgets Concurrent Network Test)
-qt_standard_project_setup()
-
-find_package(GIF REQUIRED)
-
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
-set(CMAKE_AUTOUIC ON)
-
-add_subdirectory(models)
-add_subdirectory(src)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Gui Network Qml Quick QuickControls2 Svg)
+qt_standard_project_setup(REQUIRES 6.12)
 
 if(TRANSPARENT_BUILD_TESTS)
   enable_testing()
-  add_subdirectory(tests)
+endif()
+
+include(GNUInstallDirs)
+add_subdirectory(engine)
+add_subdirectory(app)
+add_subdirectory(cli)
+if(TRANSPARENT_BUILD_TESTS)
+  add_subdirectory(engine/tests)
+  add_subdirectory(app/tests)
+endif()
+
+install(TARGETS transparent transparent-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/transparent)
+if(UNIX)
+  set_target_properties(transparent transparent-cli PROPERTIES INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
+  install(FILES packaging/transparent.desktop
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+  install(FILES resources/icon.svg
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME transparent.svg)
+  install(FILES resources/icon.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps RENAME transparent.png)
 endif()

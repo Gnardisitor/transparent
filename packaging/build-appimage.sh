@@ -48,6 +48,7 @@ if ! command -v qmake6 >/dev/null 2>&1 && ! command -v qmake >/dev/null 2>&1; th
   exit 1
 fi
 export QMAKE="$(command -v qmake6 || command -v qmake)"
+export LD_LIBRARY_PATH="$("${QMAKE}" -query QT_INSTALL_LIBS)${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 
 if [[ ! -f "${build_dir}/build.ninja" ]]; then
   cmake --preset default -B "${build_dir}"
@@ -65,63 +66,33 @@ cd "${build_dir}"
 "${linuxdeploy}" \
   --appdir "${appdir}" \
   --executable "${appdir}/usr/bin/transparent" \
+  --executable "${appdir}/usr/bin/transparent-cli" \
   --desktop-file "${repo_root}/packaging/transparent.desktop" \
-  --icon-file "${repo_root}/resources/icon.png" \
-  --custom-apprun "${repo_root}/packaging/AppRun.sh"
+  --icon-file "${repo_root}/resources/icon.png"
 
+export QML_SOURCES_PATHS="${repo_root}/app/qml"
 "${linuxdeploy_qt}" \
   --appdir "${appdir}" \
   --exclude-library="kimg_*.so"
 
 qt_plugins_dir="$("${QMAKE}" -query QT_INSTALL_PLUGINS)"
-mapfile -t style_plugins < <(find "${qt_plugins_dir}/styles" -maxdepth 1 -iname '*.so' 2>/dev/null | sort)
-kde_platformtheme="$(find "${qt_plugins_dir}/platformthemes" -maxdepth 1 -iname '*kdeplasma*.so' 2>/dev/null | sort | head -n1)"
-kicon_engine="$(find "${qt_plugins_dir}" -path '*iconengines*' -iname 'kiconengineplugin*.so' 2>/dev/null | sort | head -n1)"
-
-if [[ "${#style_plugins[@]}" -gt 0 && -n "${kde_platformtheme}" ]]; then
-  echo "Bundling KDE Plasma theme integration: ${style_plugins[*]}, ${kde_platformtheme}"
-  mkdir -p "${appdir}/usr/plugins/styles" "${appdir}/usr/plugins/platformthemes"
-  bundle_args=(--library "${appdir}/usr/plugins/platformthemes/$(basename "${kde_platformtheme}")")
-  cp "${kde_platformtheme}" "${appdir}/usr/plugins/platformthemes/"
-  for style_plugin in "${style_plugins[@]}"; do
-    cp "${style_plugin}" "${appdir}/usr/plugins/styles/"
-    bundle_args+=(--library "${appdir}/usr/plugins/styles/$(basename "${style_plugin}")")
-  done
-  if [[ -n "${kicon_engine}" ]]; then
-    icon_engine_reldir="$(dirname "${kicon_engine#${qt_plugins_dir}/}")"
-    mkdir -p "${appdir}/usr/plugins/${icon_engine_reldir}"
-    cp "${kicon_engine}" "${appdir}/usr/plugins/${icon_engine_reldir}/"
-    bundle_args+=(--library "${appdir}/usr/plugins/${icon_engine_reldir}/$(basename "${kicon_engine}")")
-  fi
-  if [[ -d /usr/share/color-schemes ]]; then
-    mkdir -p "${appdir}/usr/share/color-schemes"
-    cp /usr/share/color-schemes/Breeze*.colors "${appdir}/usr/share/color-schemes/" 2>/dev/null || true
-  fi
-  "${linuxdeploy}" --appdir "${appdir}" "${bundle_args[@]}"
-else
-  echo "No KDE Plasma theme integration found on this build machine (looked in ${qt_plugins_dir}); the AppImage uses the user's system style"
-fi
-
-wayland_platform="$(find "${qt_plugins_dir}/platforms" -maxdepth 1 -iname '*wayland*.so' 2>/dev/null | sort | head -n1)"
-
-if [[ -n "${wayland_platform}" ]]; then
-  echo "Bundling Wayland platform support: ${wayland_platform}"
-  bundle_args=()
-  for category in platforms wayland-decoration-client wayland-graphics-integration-client wayland-shell-integration; do
-    mapfile -t category_plugins < <(find "${qt_plugins_dir}/${category}" -maxdepth 1 -iname '*.so' 2>/dev/null | sort)
-    [[ "${#category_plugins[@]}" -eq 0 ]] && continue
-    mkdir -p "${appdir}/usr/plugins/${category}"
-    for plugin in "${category_plugins[@]}"; do
-      plugin_name="$(basename "${plugin}")"
-      [[ "${category}" == "platforms" && "${plugin_name}" != *wayland* ]] && continue
-      cp "${plugin}" "${appdir}/usr/plugins/${category}/"
-      bundle_args+=(--library "${appdir}/usr/plugins/${category}/${plugin_name}")
-    done
-  done
-  "${linuxdeploy}" --appdir "${appdir}" "${bundle_args[@]}"
-else
-  echo "No Wayland platform plugin found on this build machine (looked in ${qt_plugins_dir}/platforms); skipping, AppImage falls back to XWayland"
-fi
+bundle_args=()
+bundle_plugin() {
+  local target="${appdir}/usr/plugins/$(basename "$(dirname "$1")")"
+  mkdir -p "${target}"
+  cp "$1" "${target}/"
+  # linuxdeploy sets this only for the plugins it copied itself
+  patchelf --set-rpath '$ORIGIN/../../lib' "${target}/$(basename "$1")"
+  bundle_args+=(--deploy-deps-only "${target}/$(basename "$1")")
+}
+bundle_plugin "${qt_plugins_dir}/platformthemes/libqxdgdesktopportal.so"
+for plugin in "${qt_plugins_dir}"/platforms/libqwayland*.so \
+  "${qt_plugins_dir}"/wayland-{decoration-client,graphics-integration-client,shell-integration}/*.so; do
+  bundle_plugin "${plugin}"
+done
+# Qt loads OpenSSL by name, so linuxdeploy cannot see that downloads need it
+libssl="$(ldconfig -p | awk '/libssl\.so\.3 .*x86-64/ { print $NF }')"
+"${linuxdeploy}" --appdir "${appdir}" "${bundle_args[@]}" --library "${libssl}"
 
 "${linuxdeploy}" \
   --appdir "${appdir}" \

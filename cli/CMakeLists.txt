@@ -1,0 +1,5 @@
+add_executable(transparent-cli main.cpp)
+target_link_libraries(transparent-cli PRIVATE transparent_files)
+target_compile_definitions(transparent-cli PRIVATE TRANSPARENT_VERSION="${PROJECT_VERSION}")
+target_compile_options(transparent-cli PRIVATE ${TRANSPARENT_WARNINGS})
+add_dependencies(transparent-cli runtime_files)

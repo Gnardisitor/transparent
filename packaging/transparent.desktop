@@ -1,8 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Transparent
-Comment=Local, GPU-accelerated background removal and image editing
-Exec=transparent
+Comment=Remove backgrounds, erase objects, clean up and enlarge photos locally
+Exec=transparent %F
 Icon=transparent
 Categories=Graphics;Photography;
 Terminal=false
+MimeType=image/png;image/jpeg;image/webp;image/gif;image/bmp;image/tiff;inode/directory;
+Keywords=background;upscale;denoise;photo;
