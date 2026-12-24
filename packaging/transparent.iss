@@ -29,8 +29,6 @@ WizardStyle=modern
 UninstallDisplayIcon={app}\bin\transparent.exe
 ; Leaves %APPDATA%\transparent (models, settings) in place.
 
-; The app looks for bundled models at <exeDir>\..\share\transparent\models
-; (bundledModelsDefaultsDir in src/main.cpp), hence the share tree here.
 [Files]
 Source: "{#StageDir}\bin\*"; DestDir: "{app}\bin"; Flags: recursesubdirs ignoreversion
 Source: "{#StageDir}\share\*"; DestDir: "{app}\share"; Flags: recursesubdirs ignoreversion

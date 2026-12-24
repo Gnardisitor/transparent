@@ -1,5 +1,0 @@
-<RCC>
-  <qresource prefix="/icons">
-    <file alias="transparent.png">icon.png</file>
-  </qresource>
-</RCC>

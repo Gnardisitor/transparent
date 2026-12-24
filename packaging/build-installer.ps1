@@ -1,6 +1,6 @@
-# Builds the Windows installer: compiles with the 'windows' preset, stages a
-# deploy tree (exe, Qt runtime via windeployqt, VC++ runtime, Vulkan loader,
-# default models), and packs it with Inno Setup into
+# Builds the Windows installer: compiles with the 'default' preset, stages a
+# deploy tree (programs, ONNX Runtime, Qt via windeployqt, VC++ runtime), and
+# packs it with Inno Setup into
 # build\dist\Transparent-<version>-x64-setup.exe.
 #
 # Usage:
@@ -29,36 +29,23 @@ if ($cmakeLists -notmatch 'project\(\s*transparent\s+VERSION\s+([\d.]+)') {
 $version = $Matches[1]
 Write-Host "Packaging Transparent $version"
 
-# Configure only when there is no build tree yet, so a rebuild does not redo
-# the model downloads.
 if (-not (Test-Path (Join-Path $buildDir "CMakeCache.txt"))) {
-  cmake --preset windows
+  cmake --preset default
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 cmake --build $buildDir
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$exe = Join-Path $buildDir "transparent.exe"
-$vulkanDll = Join-Path $buildDir "vulkan-1.dll"
-$modelsDir = Join-Path $buildDir "models"
-foreach ($artifact in @($exe, $vulkanDll)) {
-  if (-not (Test-Path $artifact)) { throw "Missing build artifact: $artifact" }
-}
-
-# Layout must match bundledModelsDefaultsDir() in src/main.cpp.
 $stageBin = Join-Path $stageDir "bin"
-$stageModels = Join-Path $stageDir "share\transparent\models"
 if (Test-Path $stageDir) { Remove-Item -Recurse -Force $stageDir }
-New-Item -ItemType Directory -Force -Path $stageBin, $stageModels | Out-Null
-
-Copy-Item $exe -Destination $stageBin
-Copy-Item $vulkanDll -Destination $stageBin
+cmake --install $buildDir --prefix $stageDir
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $windeployqt = Join-Path $QtDir "bin\windeployqt.exe"
 if (-not (Test-Path $windeployqt)) {
   throw "windeployqt not found at $windeployqt (adjust -QtDir)"
 }
-& $windeployqt --release --compiler-runtime (Join-Path $stageBin "transparent.exe")
+& $windeployqt --release --compiler-runtime --qmldir (Join-Path $repoRoot "app\qml") (Join-Path $stageBin "transparent.exe")
 if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
 
 # windeployqt skips the VC runtime when VCINSTALLDIR is not set (no VS dev
@@ -83,12 +70,6 @@ if (-not (Test-Path (Join-Path $stageBin "vcruntime140.dll"))) {
 }
 if (-not (Test-Path (Join-Path $stageBin "vcruntime140.dll"))) {
   throw "vcruntime140.dll still missing from staged bin/"
-}
-
-Copy-Item (Join-Path $modelsDir "*.gguf") -Destination $stageModels
-$stagedModels = (Get-ChildItem (Join-Path $stageModels "*.gguf")).Count
-if ($stagedModels -lt 3) {
-  throw "Expected 3 default models in $modelsDir, found $stagedModels (run a configure to fetch them)"
 }
 
 if ($NoPackaging) {
