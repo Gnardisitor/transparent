@@ -1,4 +1,4 @@
-find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Test)
 
 add_executable(test_files test_files.cpp)
 target_link_libraries(test_files PRIVATE transparent_files Qt6::Test)

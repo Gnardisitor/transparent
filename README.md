@@ -61,13 +61,13 @@ transparent-cli scan.jpg large.png --denoise 80 --upscale 4
 
 ## Building
 
-You need CMake 3.28, Ninja, a C++20 compiler, and Qt 6.8 or newer. CMake downloads ONNX Runtime.
+You need CMake 3.28, Ninja, a C++20 compiler, and Qt 6.12 or newer. CMake downloads ONNX Runtime.
 
-Debian 13 and newer:
+Debian 13, whose own Qt is too old:
 
 ```bash
-sudo apt install build-essential cmake ninja-build qt6-declarative-dev qt6-svg-dev qt6-image-formats-plugins qt6-wayland \
-  qt6-xdgdesktopportal-platformtheme qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qml6-module-qtcore
+sudo packaging/setup-debian.sh
+export PATH=/opt/qt/6.12.1/gcc_64/bin:$PATH
 ```
 
 Arch:
@@ -90,8 +90,8 @@ Tests that run models are skipped unless `-DTRANSPARENT_TEST_MODELS=<folder>` po
 Windows, from a Visual Studio 2022 developer prompt:
 
 ```powershell
-uvx --from aqtinstall aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -m qtimageformats -O C:\Qt
-set PATH=C:\Qt\6.8.3\msvc2022_64\bin;%PATH%
+uvx --from git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4 aqt install-qt windows desktop 6.12.1 win64_msvc2022_64 -m qtimageformats -O C:\Qt
+set PATH=C:\Qt\6.12.1\msvc2022_64\bin;%PATH%
 cmake --preset default
 cmake --build build
 powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1

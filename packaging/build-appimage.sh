@@ -48,6 +48,7 @@ if ! command -v qmake6 >/dev/null 2>&1 && ! command -v qmake >/dev/null 2>&1; th
   exit 1
 fi
 export QMAKE="$(command -v qmake6 || command -v qmake)"
+export LD_LIBRARY_PATH="$("${QMAKE}" -query QT_INSTALL_LIBS)${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 
 if [[ ! -f "${build_dir}/build.ninja" ]]; then
   cmake --preset default -B "${build_dir}"
@@ -89,7 +90,9 @@ for plugin in "${qt_plugins_dir}"/platforms/libqwayland*.so \
   "${qt_plugins_dir}"/wayland-{decoration-client,graphics-integration-client,shell-integration}/*.so; do
   bundle_plugin "${plugin}"
 done
-"${linuxdeploy}" --appdir "${appdir}" "${bundle_args[@]}"
+# Qt loads OpenSSL by name, so linuxdeploy cannot see that downloads need it
+libssl="$(ldconfig -p | awk '/libssl\.so\.3 .*x86-64/ { print $NF }')"
+"${linuxdeploy}" --appdir "${appdir}" "${bundle_args[@]}" --library "${libssl}"
 
 "${linuxdeploy}" \
   --appdir "${appdir}" \

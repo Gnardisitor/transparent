@@ -14,8 +14,8 @@ else()
   set(TRANSPARENT_WARNINGS -Wall -Wextra)
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Gui Network Qml Quick QuickControls2 Svg)
-qt_standard_project_setup(REQUIRES 6.8)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Gui Network Qml Quick QuickControls2 Svg)
+qt_standard_project_setup(REQUIRES 6.12)
 
 if(TRANSPARENT_BUILD_TESTS)
   enable_testing()

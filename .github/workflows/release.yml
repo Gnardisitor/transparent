@@ -34,6 +34,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: ${{ steps.tag.outputs.tag }}
           fetch-depth: 0
 
       - name: Check tag and project version
@@ -77,17 +78,13 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: ${{ env.TAG }}
 
       - name: Install build dependencies
-        run: |
-          apt-get update
-          apt-get install -y \
-            build-essential cmake ninja-build qt6-declarative-dev qt6-svg-dev qt6-image-formats-plugins qt6-wayland \
-            qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qml6-module-qtcore \
-            curl ccache file patchelf zsync qt6-xdgdesktopportal-platformtheme
+        run: packaging/setup-debian.sh
 
       - name: Cache ccache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ccache
           key: ccache-linux-${{ github.sha }}
@@ -118,7 +115,7 @@ jobs:
           mv "dist/Transparent-${TAG}-x86_64.AppImage.zsync" dist/Transparent-x86_64.AppImage.zsync
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-assets
           path: dist/*
@@ -135,26 +132,28 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: ${{ env.TAG }}
 
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Cache Qt
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: qt-cache
         with:
           path: C:\Qt
-          key: qt-6.8.3-windows-msvc2022_64-imageformats
+          key: qt-6.12.1-windows-msvc2022_64-imageformats
 
       - name: Install Qt
         if: steps.qt-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          pip install aqtinstall
-          aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 -m qtimageformats -O C:\Qt
+          # The first commit that finds Qt 6.12 for Windows, 3.3.0 does not
+          pip install git+https://github.com/miurahr/aqtinstall@4c759852b1108cc801d8e24979136b895b5155d4
+          aqt install-qt windows desktop 6.12.1 win64_msvc2022_64 -m qtimageformats -O C:\Qt
       - name: Put Qt on PATH
         shell: pwsh
-        run: Add-Content $env:GITHUB_PATH "C:\Qt\6.8.3\msvc2022_64\bin"
+        run: Add-Content $env:GITHUB_PATH "C:\Qt\6.12.1\msvc2022_64\bin"
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
@@ -177,7 +176,7 @@ jobs:
           Move-Item "build\dist\Transparent-*-x64-setup.exe" "dist\Transparent-${{ env.TAG }}-windows-x64-setup.exe"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-assets
           path: dist/*
@@ -190,7 +189,7 @@ jobs:
       TAG: ${{ needs.guard.outputs.tag }}
     steps:
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist
 
@@ -203,7 +202,7 @@ jobs:
           ls -la
 
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
           name: Transparent ${{ env.TAG }}

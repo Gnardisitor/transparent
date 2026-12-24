@@ -22,10 +22,7 @@ jobs:
           persist-credentials: false
 
       - name: Install build dependencies
-        run: |
-          apt-get update && apt-get install -y build-essential cmake ninja-build \
-            qt6-declarative-dev qt6-svg-dev qt6-image-formats-plugins qt6-wayland qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
-            qml6-module-qtquick-layouts qml6-module-qtcore curl ccache file patchelf zsync qt6-xdgdesktopportal-platformtheme
+        run: packaging/setup-debian.sh
 
       - name: Cache ccache
         uses: actions/cache@v4
@@ -43,6 +40,7 @@ jobs:
       - name: Build AppImage
         run: packaging/build-appimage.sh
         env:
+          APPIMAGE_VERSION: ${{ github.event.release.tag_name }}
           APPIMAGE_UPDATE_INFO: >-
             zsync|${{ github.server_url }}/${{ github.repository }}/releases/download/latest/Transparent-x86_64.AppImage.zsync
 
