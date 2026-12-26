@@ -115,7 +115,7 @@ private slots:
         if (!install({"ben2", "vitmatte-small"})) {
             QSKIP("needs TRANSPARENT_TEST_MODELS");
         }
-        editor_->stroke(Editor::KeepBrush, QPolygonF({{5, 5}, {40, 5}}), 20);
+        editor_->stroke(Editor::KeepBrush, QPolygonF{{5, 5}, {40, 5}}, 20);
         waitUntilIdle();
         QCOMPARE(after().full().pixelColor(10, 5).alpha(), 255);
         QVERIFY(editor_->hasTouchUpStrokes());
