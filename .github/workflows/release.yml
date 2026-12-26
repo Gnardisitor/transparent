@@ -181,9 +181,52 @@ jobs:
           name: windows-assets
           path: dist/*
 
+  macos:
+    name: macOS Disk Image
+    needs: guard
+    if: needs.guard.outputs.build == 'true'
+    runs-on: macos-26
+    env:
+      TAG: ${{ needs.guard.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ env.TAG }}
+
+      - name: Cache Qt
+        uses: actions/cache@v6
+        id: qt-cache
+        with:
+          path: ~/Qt
+          key: qt-6.12.1-macos-clang_64-imageformats
+
+      - name: Install Qt
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: pipx run --spec aqtinstall==3.3.0 aqt install-qt mac desktop 6.12.1 clang_64 -m qtimageformats -O ~/Qt
+
+      - name: Put Qt on PATH
+        run: echo "$HOME/Qt/6.12.1/macos/bin" >> "$GITHUB_PATH"
+
+      - name: Build and run tests
+        run: |
+          cmake --preset default
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+
+      - name: Build disk image
+        run: packaging/build-macos.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-assets
+          path: build/dist/*
+
   release:
     name: Publish Release
-    needs: [guard, linux, windows]
+    needs: [guard, linux, windows, macos]
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.guard.outputs.tag }}

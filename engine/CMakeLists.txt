@@ -1,5 +1,6 @@
 include(cmake/OnnxRuntime.cmake)
 set(ORT_RUNTIME_FILES ${ORT_LIBRARY} ${ORT_PLUGIN_FILES} PARENT_SCOPE)
+set(ORT_PLUGIN_FILES ${ORT_PLUGIN_FILES} PARENT_SCOPE)
 
 find_package(Threads REQUIRED)
 
@@ -32,6 +33,10 @@ if(WIN32)
   add_custom_command(TARGET runtime_files POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/bin/D3D12
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ORT_D3D12_FILES} ${CMAKE_BINARY_DIR}/bin/D3D12)
+endif()
+
+if(APPLE)
+  return()
 endif()
 
 # The GPU plugin is looked up next to the program.

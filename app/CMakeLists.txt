@@ -38,4 +38,16 @@ set_target_properties(transparent PROPERTIES WIN32_EXECUTABLE TRUE)
 if(WIN32)
   target_sources(transparent PRIVATE ../resources/app.rc)
 endif()
+if(APPLE)
+  target_sources(transparent PRIVATE ../resources/icon.icns ${ORT_PLUGIN_FILES})
+  set_source_files_properties(../resources/icon.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_source_files_properties(${ORT_PLUGIN_FILES} PROPERTIES MACOSX_PACKAGE_LOCATION MacOS)
+  set_target_properties(transparent PROPERTIES
+    MACOSX_BUNDLE TRUE
+    MACOSX_BUNDLE_BUNDLE_NAME Transparent
+    MACOSX_BUNDLE_GUI_IDENTIFIER com.transparent.transparent
+    MACOSX_BUNDLE_ICON_FILE icon.icns
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION})
+endif()
 add_dependencies(transparent runtime_files)

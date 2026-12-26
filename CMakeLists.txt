@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
+set(CMAKE_OSX_DEPLOYMENT_TARGET 14.4 CACHE STRING "Oldest macOS that Qt supports")
 project(transparent VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -28,6 +29,11 @@ add_subdirectory(cli)
 if(TRANSPARENT_BUILD_TESTS)
   add_subdirectory(engine/tests)
   add_subdirectory(app/tests)
+endif()
+
+# packaging/build-macos.sh completes the app bundle instead
+if(APPLE)
+  return()
 endif()
 
 install(TARGETS transparent transparent-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

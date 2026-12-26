@@ -7,6 +7,8 @@ namespace {
 constexpr const char* kProvider = "WebGpuExecutionProvider";
 #ifdef _WIN32
 constexpr const char* kPluginFile = "onnxruntime_providers_webgpu.dll";
+#elif defined(__APPLE__)
+constexpr const char* kPluginFile = "libonnxruntime_providers_webgpu.dylib";
 #else
 constexpr const char* kPluginFile = "libonnxruntime_providers_webgpu.so";
 #endif

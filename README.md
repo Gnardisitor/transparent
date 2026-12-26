@@ -25,10 +25,13 @@ Open one photo, a whole folder, or an animated GIF. The edits you choose apply t
 | - | - | - |
 | Linux | [AppImage](https://forge.db-serve.com/dbajan/transparent/releases) | 64-bit x86, and Ubuntu 24.04, Debian 13, Fedora 40, or anything newer |
 | Windows | [Installer](https://github.com/dbajan/transparent/releases), on the GitHub mirror | 64-bit x86 |
+| macOS | [Disk image](https://github.com/Gnardisitor/transparent/releases), on the GitHub mirror | Apple Silicon (M1 or newer), and macOS 14.4 or newer |
 
 The builds are unsigned. Nothing else has to be installed. Each tool downloads its model the first time you use it, and works offline from then on.
 
-Transparent runs on graphics cards of any brand, through Vulkan on Linux and Direct3D 12 on Windows. Without a suitable card it uses the processor, which is slower.
+On macOS, drag Transparent to Applications and open it once. macOS blocks it because it is unsigned, so go to System Settings > Privacy & Security and click "Open Anyway".
+
+Transparent runs on graphics cards of any brand, through Vulkan on Linux, Direct3D 12 on Windows, and Metal on macOS. Without a suitable card it uses the processor, which is slower.
 
 ## Models
 
@@ -124,6 +127,20 @@ This builds the installer in `build\dist`:
 ```bat
 powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1
 ```
+
+On an Apple Silicon Mac, install Xcode 16 or newer, then:
+
+```bash
+brew install cmake ninja pipx
+pipx run --spec aqtinstall==3.3.0 aqt install-qt mac desktop 6.12.1 clang_64 -m qtimageformats -O ~/Qt
+export PATH=~/Qt/6.12.1/macos/bin:$PATH
+cmake --preset default
+cmake --build build
+ctest --test-dir build
+open build/bin/transparent.app
+```
+
+`packaging/build-macos.sh` builds the disk image in `build/dist`.
 
 [PLAN.md](PLAN.md) explains how the project is organized and why.
 

@@ -6,7 +6,7 @@ Local background removal tools were poor: broken or missing GPU support on Linux
 
 - GPLv3 for this code. It is an application, so LGPL's reason to exist does not apply, and anyone who distributes a changed version has to share it.
 - Model weights are only hosted if their license allows commercial use and redistribution. Restricted models such as RMBG can only come in through the user's own import.
-- Linux first, then Windows. macOS is dropped until someone can test it.
+- Linux first, then Windows and macOS on Apple Silicon.
 
 ## Layout
 
@@ -21,7 +21,7 @@ Local background removal tools were poor: broken or missing GPU support on Linux
 
 ### ONNX Runtime with the WebGPU plugin
 
-This replaced vision.cpp and ggml. There, each new architecture had to be written in C++ in a private fork. Here, a model is a file. The plugin runs on Vulkan and Direct3D 12 on every vendor's card. Earlier versions of this plan rejected ONNX Runtime because it had no such backend, and that has changed.
+This replaced vision.cpp and ggml. There, each new architecture had to be written in C++ in a private fork. Here, a model is a file. The plugin runs on Vulkan, Direct3D 12, and Metal on every vendor's card. Earlier versions of this plan rejected ONNX Runtime because it had no such backend, and that has changed.
 
 Measured on an RX 9070 XT with 512×512 input:
 
@@ -59,7 +59,7 @@ This replaced Qt Widgets. The interface is a canvas with floating controls and a
 
 ### Release builds on Debian 13 with Qt's own binaries
 
-An AppImage only starts on systems at least as new as the one it was built on. The ready-made Qt 6.12 image that was tried uses Ubuntu 26.04, and what it builds does not start on Debian 13 or Ubuntu 24.04. `packaging/setup-debian.sh` therefore adds Qt 6.12 to plain Debian 13, for tests and releases alike. Forgejo builds the AppImage, and the GitHub mirror builds the AppImage and the Windows installer.
+An AppImage only starts on systems at least as new as the one it was built on. The ready-made Qt 6.12 image that was tried uses Ubuntu 26.04, and what it builds does not start on Debian 13 or Ubuntu 24.04. `packaging/setup-debian.sh` therefore adds Qt 6.12 to plain Debian 13, for tests and releases alike. Forgejo builds the AppImage, and the GitHub mirror builds the AppImage, the Windows installer, and the macOS disk image.
 
 ### Models on demand
 
@@ -83,6 +83,6 @@ GIF needs only Qt's reader and a small encoder. Every frame has its own palette.
 
 ## Next
 
-1. Test the Windows build and installer.
+1. Test the Windows installer and the macOS disk image.
 2. Click an object to select it for erasing, with SAM 2.1.
 3. Colorize black and white photos. DDColor and DeOldify work, but both give some things odd colors, so this waits for a better model.
